@@ -243,7 +243,7 @@
 
     var manifest = {
         type: 'other',
-        version: '1.3.0',
+        version: '1.3.1',
         name: 'Случайное',
         description: 'Случайный фильм или сериал: кнопки в шапке, экран с фильтрами и кнопка трейлера на YouTube',
         component: 'random_picker'
@@ -307,6 +307,19 @@
     // «Смотрю», «Закладки» и «Позже». Просмотренное, брошенное и история сюда
     // не входят: это не «хочу посмотреть».
     const FAVORITE_LISTS = ['look', 'book', 'wath'];
+
+    // Карточка может лежать в «Закладках» и при этом быть уже просмотренной
+    // или брошенной: Lampa держит эти метки отдельно от списков. Статус
+    // читаем через Favorite.check — его подменяет Simkl, так что метки
+    // оттуда тоже учитываются.
+    function alreadyDone(item) {
+        try {
+            const status = Lampa.Favorite.check(item) || {};
+            return Boolean(status.viewed || status.thrown);
+        } catch (e) {
+            return false;
+        }
+    }
 
     let queue = [];
     let context = null;
@@ -622,6 +635,7 @@
             (all[list] || []).forEach(item => {
                 if (!item || !item.id || seen[item.id]) return;
                 seen[item.id] = true;
+                if (alreadyDone(item)) return;
                 items.push(item);
             });
         });
